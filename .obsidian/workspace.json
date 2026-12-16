@@ -1,0 +1,201 @@
+{
+  "main": {
+    "id": "55d2ab953e5a3ee0",
+    "type": "split",
+    "children": [
+      {
+        "id": "2fc6f7a87b59a13c",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "ee666f896c8d8af2",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "12月16日/003_互斥控制同时执行的实例数。业务幂等还要保证锁过期或批次重试后，同一笔结果只生效一次。.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "003_互斥控制同时执行的实例数。业务幂等还要保证锁过期或批次重试后，同一笔结果只生效一次。"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "d765ce9ccc02139e",
+    "type": "split",
+    "children": [
+      {
+        "id": "51004d146fc6e853",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "941b931e561f0052",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "8a83dd5fba576559",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "搜索"
+            }
+          },
+          {
+            "id": "4737c54693355b61",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "书签"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 435.5
+  },
+  "right": {
+    "id": "9b00f17245d681c4",
+    "type": "split",
+    "children": [
+      {
+        "id": "a3e988b780450271",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "21183c1420027669",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "12月16日/001_Token 是模型处理文本的单位。能根据输入、输出长度解释上下文限制和一次请求的费用。.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "反向链接"
+            }
+          },
+          {
+            "id": "0243277dff3d2809",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "12月16日/001_Token 是模型处理文本的单位。能根据输入、输出长度解释上下文限制和一次请求的费用。.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "出链"
+            }
+          },
+          {
+            "id": "f7a888c8ce40b364",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "标签"
+            }
+          },
+          {
+            "id": "e42a2ffc0fb7e5db",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "添加笔记属性"
+            }
+          },
+          {
+            "id": "412bf14ccf27feac",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "12月16日/001_Token 是模型处理文本的单位。能根据输入、输出长度解释上下文限制和一次请求的费用。.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "大纲"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "ee666f896c8d8af2",
+  "lastOpenFiles": [
+    "12月16日/002_同一个批次共用一个锁键。加锁时原子设置持有者和租期，解锁时原子核对持有者再删除。.md",
+    "12月16日/003_互斥控制同时执行的实例数。业务幂等还要保证锁过期或批次重试后，同一笔结果只生效一次。.md",
+    "12月16日/001_Token 是模型处理文本的单位。能根据输入、输出长度解释上下文限制和一次请求的费用。.md",
+    "12月16日/003_Java 客户端构造请求并解析响应，区分 HTTP 调用失败和业务查询无结果。.md",
+    "12月16日/002_区分模型回复的正文和工具调用请求，指出请求里的工具名和参数。.md",
+    "12月16日.md",
+    "12月16日"
+  ]
+}
