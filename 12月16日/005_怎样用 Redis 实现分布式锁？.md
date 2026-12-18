@@ -1,3 +1,6 @@
+TARGET DECK: notes::12月16日
+Q: 005_怎样用 Redis 实现分布式锁？
+A: 
 # 005_怎样用 Redis 实现分布式锁？
 
 ## 1 确定锁键
@@ -15,3 +18,4 @@
 ## 3 释放锁
 
 最后，由加锁的线程在 `finally` 里调用 `unlock()` 释放锁。Redis 会通过 Lua 脚本校验持有者，只有当前线程仍然持有锁，才会执行解锁操作，防止误删其他线程的锁。如果当前线程已经失去锁，Redisson 会抛出 `IllegalMonitorStateException` 异常。
+<!--ID: 1797568646419-->

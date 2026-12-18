@@ -1,3 +1,6 @@
+TARGET DECK: notes::12月16日
+Q: 003_Redis 对 Lua 脚本的支持
+A: 
 # 003_Redis 对 Lua 脚本的支持
 
 ## 1 Redis 如何执行 Lua 脚本
@@ -23,6 +26,4 @@ EVAL "if tonumber(redis.call('GET', KEYS[1]) or '0') >= tonumber(ARGV[1]) then r
 `EVAL` 取自 Evaluate，意思是“求值”。在 Redis 中，`EVAL` 命令用于执行 Lua 脚本。
 
 Lua 的英语读音为 `/ˈluː.ə/`。
-
-
-
+<!--ID: 1797568646459-->
