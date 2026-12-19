@@ -1,6 +1,7 @@
 """在 Anki 26.09.2 的牌组列表页，通过调试控制台运行。"""
 
 import json
+import re
 import tempfile
 from contextlib import closing
 from pathlib import Path
@@ -10,6 +11,7 @@ from anki import buildinfo, deck_config_pb2 as dc
 from anki.collection import Collection
 
 TARGET = "notes"
+DAILY_NEW_CARDS = 10
 PRESET = "Java 面试题 · 分阶段复习 · " + TARGET
 ACTION = "配置 Java 面试题排程"
 
@@ -68,7 +70,7 @@ def customizer(previous):
 
 def configure(preset, defaults):
     options = preset.config
-    options.new_per_day = 5
+    options.new_per_day = DAILY_NEW_CARDS
     options.reviews_per_day = 9999
     options.new_per_day_minimum = 0
     options.learn_steps[:] = [1440]
@@ -80,12 +82,54 @@ def configure(preset, defaults):
     options.new_card_sort_order = "NEW_CARD_SORT_ORDER_NO_SORT"
     options.new_mix = "REVIEW_MIX_BEFORE_REVIEWS"
     options.interday_learning_mix = "REVIEW_MIX_AFTER_REVIEWS"
-    options.review_order = "REVIEW_CARD_ORDER_DAY"
+    options.review_order = "REVIEW_CARD_ORDER_DECK_THEN_DAY"
     options.maximum_review_interval = 30
     options.desired_retention = 0.88
     options.fsrs_params_4.clear()
     options.fsrs_params_5.clear()
     options.fsrs_params_6[:] = defaults.config.fsrs_params_6
+
+
+def deck_order(name):
+    parts = name.split("::")
+    subject = re.sub(r"^\d+_", "", parts[1].casefold()) if len(parts) > 1 else ""
+    priority = {"ai": 0, "java": 1}.get(subject, 2)
+    for part in parts[1:]:
+        full_date = re.fullmatch(r"(\d{4})[-.](\d{1,2})[-.](\d{1,2})", part)
+        if full_date:
+            return priority, 0, tuple(map(int, full_date.groups()))
+        # 旧牌组没有年份，按月日排在完整日期之后。
+        month_day = re.fullmatch(r"(\d{1,2})月(\d{1,2})日", part)
+        if month_day:
+            return priority, 1, tuple(map(int, month_day.groups()))
+    return priority, 2, ()
+
+
+def new_card_order(col, targets):
+    decks = {deck.id: deck_order(deck.name) for deck in targets}
+    placeholders = ",".join("?" for _ in decks)
+    rows = col.db.all(f"""
+        SELECT c.did, c.id, c.nid, c.ord, c.due, substr(n.flds, 1, instr(n.flds || char(31), char(31)) - 1)
+        FROM cards c JOIN notes n ON n.id = c.nid
+        WHERE c.type = 0 AND c.queue = 0 AND c.odid = 0
+          AND c.did IN ({placeholders})
+    """, *decks)
+    cards = []
+    for did, cid, nid, ordinal, position, question in rows:
+        question = question.strip()
+        number = re.match(r"\d+", question)
+        # 同一笔记的多个模板共享新卡位置，按笔记分组。
+        key = (decks[did], int(number[0]) if number else float("inf"),
+               question, nid, ordinal)
+        cards.append((key, cid, position, nid))
+    cards.sort()
+    ids = [card[1] for card in cards]
+    ordered = all(
+        left[2] < right[2] or (left[2] == right[2] and left[3] == right[3])
+        for left, right in zip(cards, cards[1:])
+    )
+    start = min((card[2] for card in cards), default=1)
+    return ids, start, ordered
 
 
 def matches(col, targets, preset, script):
@@ -156,7 +200,9 @@ def install(col, folder):
         preset.name = PRESET
     configure(preset, data.defaults)
     script = customizer(data.card_state_customizer)
-    if matches(col, targets, preset, script):
+    configure_decks = not matches(col, targets, preset, script)
+    ids, start, ordered = new_card_order(col, targets)
+    if not configure_decks and ordered:
         return None
     prefs = col.get_preferences()
     package = backup_before_install(col, folder)
@@ -174,16 +220,25 @@ def install(col, folder):
 
     mark = col.add_custom_undo_entry(ACTION)
     try:
-        save(root.id, preset, dc.UPDATE_DECK_CONFIGS_MODE_APPLY_TO_CHILDREN)
-        # 子牌组可能有单独的每日上限或保留率，清除这些覆盖值。
-        for deck in targets:
-            child = backend.get_deck_configs_for_update(deck.id)
-            if child.current_deck.limits.ListFields():
-                saved = next(item.config for item in child.all_config if item.config.name == PRESET)
-                save(deck.id, saved, dc.UPDATE_DECK_CONFIGS_MODE_NORMAL)
-        if prefs.scheduling.learn_ahead_secs:
-            prefs.scheduling.learn_ahead_secs = 0
-            col.set_preferences(prefs)
+        if configure_decks:
+            save(root.id, preset, dc.UPDATE_DECK_CONFIGS_MODE_APPLY_TO_CHILDREN)
+            # 子牌组可能有单独的每日上限或保留率，清除这些覆盖值。
+            for deck in targets:
+                child = backend.get_deck_configs_for_update(deck.id)
+                if child.current_deck.limits.ListFields():
+                    saved = next(item.config for item in child.all_config if item.config.name == PRESET)
+                    save(deck.id, saved, dc.UPDATE_DECK_CONFIGS_MODE_NORMAL)
+            if prefs.scheduling.learn_ahead_secs:
+                prefs.scheduling.learn_ahead_secs = 0
+                col.set_preferences(prefs)
+        if not ordered:
+            col.sched.reposition_new_cards(
+                ids, starting_from=start, step_size=1,
+                randomize=False, shift_existing=False,
+            )
+            actual_ids, _, in_order = new_card_order(col, targets)
+            if actual_ids != ids or not in_order:
+                raise RuntimeError("新卡顺序回读校验失败")
         if not matches(col, targets, preset, script):
             raise RuntimeError("配置回读校验失败")
     except Exception:
@@ -203,7 +258,8 @@ def main():
         raise RuntimeError("请先回到牌组列表页")
     message = (
         f"将为 {TARGET} 及全部子牌组统一预设，清除单独的上限和保留率，"
-        "使用默认 FSRS 参数。每天优先学习最多 5 张新卡，复习上限 9999。"
+        f"使用默认 FSRS 参数。每天优先学习最多 {DAILY_NEW_CARDS} 张新卡，复习上限 9999。"
+        "新卡先学 AI，再学 Java，各学科内按日期和题号升序排列。复习按牌组和到期日排列。"
         "学习和重新学习按 1、1、3、7 天安排，正常复习分六档，最长 30 天。\n\n"
         "整个集合将启用 FSRS、新卡忽略复习上限、提前学习 0 分钟。"
         "现有自定义脚本仅在其他牌组执行。\n\n是否备份并应用？"
