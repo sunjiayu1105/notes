@@ -1,2 +1,6 @@
 # Obsidian 配置文件
 .obsidian/
+
+# 临时文档和图片
+4_tmp/
+
