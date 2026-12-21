@@ -11,7 +11,7 @@ from anki import buildinfo, deck_config_pb2 as dc
 from anki.collection import Collection
 
 TARGET = "notes"
-DAILY_NEW_CARDS = 10
+DAILY_NEW_CARDS = 9999
 PRESET = "Java 面试题 · 分阶段复习 · " + TARGET
 ACTION = "配置 Java 面试题排程"
 
@@ -80,7 +80,7 @@ def configure(preset, defaults):
     options.new_card_insert_order = "NEW_CARD_INSERT_ORDER_DUE"
     options.new_card_gather_priority = "NEW_CARD_GATHER_PRIORITY_LOWEST_POSITION"
     options.new_card_sort_order = "NEW_CARD_SORT_ORDER_NO_SORT"
-    options.new_mix = "REVIEW_MIX_BEFORE_REVIEWS"
+    options.new_mix = "REVIEW_MIX_AFTER_REVIEWS"
     options.interday_learning_mix = "REVIEW_MIX_AFTER_REVIEWS"
     options.review_order = "REVIEW_CARD_ORDER_DECK_THEN_DAY"
     options.maximum_review_interval = 30
@@ -258,7 +258,8 @@ def main():
         raise RuntimeError("请先回到牌组列表页")
     message = (
         f"将为 {TARGET} 及全部子牌组统一预设，清除单独的上限和保留率，"
-        f"使用默认 FSRS 参数。每天优先学习最多 {DAILY_NEW_CARDS} 张新卡，复习上限 9999。"
+        f"使用默认 FSRS 参数。每日新卡上限 {DAILY_NEW_CARDS}，复习上限 9999。"
+        "先复习到期旧卡，再处理到期的跨天学习卡，最后学新卡。"
         "新卡先学 AI，再学 Java，各学科内按日期和题号升序排列。复习按牌组和到期日排列。"
         "学习和重新学习按 1、1、3、7 天安排，正常复习分六档，最长 30 天。\n\n"
         "整个集合将启用 FSRS、新卡忽略复习上限、提前学习 0 分钟。"
