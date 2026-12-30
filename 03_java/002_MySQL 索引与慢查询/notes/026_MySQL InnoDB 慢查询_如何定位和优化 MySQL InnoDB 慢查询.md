@@ -1,4 +1,4 @@
-# 060_MySQL InnoDB 慢查询_如何定位和优化 MySQL InnoDB 慢查询
+# 026_MySQL InnoDB 慢查询_如何定位和优化 MySQL InnoDB 慢查询
 
 我会先从慢查询日志中找出影响业务的 SQL，结合实际参数分析执行计划，再针对耗时最多的环节做调整，最后复测。
 

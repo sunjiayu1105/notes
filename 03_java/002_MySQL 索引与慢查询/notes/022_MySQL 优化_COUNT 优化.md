@@ -1,4 +1,4 @@
-# 050_MySQL 优化_COUNT 优化
+# 022_MySQL 优化_COUNT 优化
 
 ## 1 COUNT 的执行原理
 

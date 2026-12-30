@@ -1,4 +1,4 @@
-# 051_MySQL 优化_LIMIT 优化
+# 023_MySQL 优化_LIMIT 优化
 
 ## 1 深分页问题
 
