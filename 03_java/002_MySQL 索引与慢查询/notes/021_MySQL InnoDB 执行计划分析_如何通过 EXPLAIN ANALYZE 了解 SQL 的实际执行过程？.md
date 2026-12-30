@@ -23,10 +23,10 @@ JOIN (
 
 ```text
 -> Nested loop inner join  (actual time=0.125..0.190 rows=20 loops=1)
-    -> Table scan on d  (actual time=0.115..0.120 rows=20 loops=1)
-        -> Materialize  (actual time=0.110..0.110 rows=20 loops=1)
+    -> Table scan on d  (actual time=0.005..0.010 rows=20 loops=1)
+        -> Materialize  (actual time=0.115..0.120 rows=20 loops=1)
             -> Group aggregate: count(0)  (actual time=0.025..0.080 rows=20 loops=1)
-                -> Covering index scan on orders using idx_user_id  (actual time=0.020..0.055 rows=100 loops=1)
+                -> Index scan on orders using idx_user_id  (actual time=0.020..0.055 rows=100 loops=1)
     -> Single-row index lookup on u using PRIMARY (id=d.user_id)  (actual time=0.002..0.003 rows=1 loops=20)
 ```
 
@@ -47,9 +47,11 @@ JOIN (
 
 按这个结果，主键查找一共返回了 20 行。用第二个时间值乘以执行次数，估算出累计耗时约为 `0.003 × 20 = 0.060` 毫秒。
 
-再看另一个分支，读取派生表 `d` 共用了约 0.120 毫秒，其中首行就等了 0.115 毫秒。
+再看派生表这个分支。在 MySQL 8.0.18 中，`Materialize` 的计时包括生成临时表和扫描临时表的耗时。这个例子里，`Materialize` 返回第一行用了 0.115 毫秒，整个过程用了 0.120 毫秒。
 
-根节点返回首行用了 0.125 毫秒，其中大部分时间都在等待派生表的第一行。沿着这个分支往下看，`Materialize` 用了约 0.110 毫秒，里面又包含了分组统计的 0.080 毫秒。要判断时间花在扫描、分组还是写入临时表上，还得继续对照子节点。父节点的耗时通常包含子节点的耗时，直接把整棵树的时间相加会重复计算。
+单独扫描临时表（`Table scan on d`）只用了 0.010 毫秒，说明这个分支的大部分时间花在生成临时表上。继续往下看，分组统计用了 0.080 毫秒，其中又包含了扫描订单索引的 0.055 毫秒。
+
+这些操作的耗时存在包含关系，直接相加会重复计算。
 
 ## 4 对比预估执行计划与实际执行情况
 

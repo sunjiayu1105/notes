@@ -1,6 +1,3 @@
-TARGET DECK: notes::1_ai::notes
-Q: 006_Function Calling 是怎么工作的？模型和业务系统各负责哪一步？
-A: 
 # 006_Function Calling 是怎么工作的？模型和业务系统各负责哪一步？
 
 ## 1 面试口述版
@@ -231,4 +228,3 @@ Function Calling 可以理解为“模型提出工具调用请求，业务应用
 下面示例使用 OpenAI 兼容的 Chat Completions 接口。中转站需要支持 `POST /v1/chat/completions` 和工具调用格式。API key 通过环境变量 `OPENAI_API_KEY` 读取，不要把真实 key 写进源代码或提交到仓库。完整 Java 21 和 OkHttpClient 示例见 [FunctionCallingDemo.java](https://github.com/sunjiayu1105/ai-learning/blob/main/src/main/java/com/example/ailearning/FunctionCallingDemo.java)。
 
 示例中的工具参数格式说明和 `executeTool` 方法由应用提供。模型只返回工具名和参数，应用仍要限制工具范围，并检查参数类型、取值范围和权限。
-<!--ID: 1798101478032-->

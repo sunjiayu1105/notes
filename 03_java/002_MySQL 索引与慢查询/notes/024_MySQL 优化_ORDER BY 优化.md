@@ -1,60 +1,130 @@
 # 024_MySQL 优化_ORDER BY 优化
 
-MySQL 执行 `ORDER BY` 时，可以按索引顺序读取数据，也可以通过 `filesort` 额外排序。优化时，我会先判断索引能否提供查询要求的顺序，再用 `EXPLAIN` 确认执行计划是否避免了额外排序。
+优化 `ORDER BY` 时，我会先看能否利用索引的有序性避免额外排序。如果需要 `filesort`，就尽量减少参与排序的行数和每条排序记录占用的空间，再根据实际情况调整排序缓冲区。
 
-## 1 ORDER BY 的执行原理
+## 1 ORDER BY 的排序方式
 
-### 1.1 利用索引的有序性
+### 1.1 利用索引排序
 
-如果索引顺序满足 `ORDER BY` 的要求，MySQL 可以按索引顺序读取数据，避免额外排序。
+InnoDB 的 B+ 树索引按索引键有序排列。如果按索引顺序读取的记录已经满足 `ORDER BY` 的要求，MySQL 就可以省去额外排序。
 
 ### 1.2 filesort 排序
 
-如果索引顺序无法满足要求，或者优化器认为按索引顺序读取的成本更高，MySQL 就会执行额外的排序操作，也就是 `filesort`。根据排序记录中保存的内容，可以分为两种方式。
+如果执行计划无法直接按要求的顺序读取记录，MySQL 会使用 `filesort` 额外排序。排序可以完全在内存中完成。如果排序缓冲区容纳不下需要保留的排序记录，MySQL 可以分批排序，把有序结果写入磁盘临时文件，再进行归并。
 
-#### 1.2.1 全字段排序
+### 1.3 全字段排序和 rowid 排序
 
-排序记录中保存排序字段和查询需要返回的其他字段，排好序后就可以直接返回结果。
+根据排序记录中保存的内容，`filesort` 主要有两种方式。
 
-#### 1.2.2 rowid 排序
+1. 全字段排序将排序键和查询所需的其他字段一起保存，排序后可以直接取出结果，避免再次回表。
+2. rowid 排序只保存排序键和行标识。对于有显式主键的 InnoDB 表，排序后可以根据主键值回表获取其他字段。
 
-排序记录中只保存排序字段和行标识，排好序后再根据行标识获取其他字段。对于有主键的 InnoDB 表，行标识就是主键值。
+全字段排序通常占用更多空间，rowid 排序则增加了回表开销。两种方式都可能使用磁盘临时文件。
 
-这两种方式都可以在内存中排序。排序缓冲区的大小受 `sort_buffer_size` 限制，内存不足时可能借助磁盘临时文件进行外部排序。因此，看到 `filesort` 并不能断定排序使用了磁盘临时文件。
-
-## 2 ORDER BY 的优化
-
-以联合索引 `(product_type, product_price)` 为例。按价格排序时，我会先看查询是否把商品类型限定为一个值，再看排序用的是原始价格还是计算后的结果。
-
-### 2.1 固定索引首列后按第二列排序
+在 MySQL 8.0.18 中，`max_length_for_sort_data` 是选择排序方式的因素之一。如果排序键和附加字段的预计总长度超过该阈值，就采用 rowid 排序。未超过阈值时，可以采用全字段排序。
 
 ```sql
-SELECT * FROM product_new
+SHOW VARIABLES LIKE 'max_length_for_sort_data';
+```
+
+## 2 如何利用索引避免额外排序
+
+假设 `product_new` 表有联合索引 `(product_type, product_price)`，两列均为升序。索引先按类型排列，同一类型内再按价格排列。
+
+### 2.1 联合索引的前导列固定
+
+```sql
+EXPLAIN SELECT *
+FROM product_new
 WHERE product_type = 6
 ORDER BY product_price;
 ```
 
-当 `product_type` 固定为 6 时，这部分记录已经按 `product_price` 排好序，可以利用该索引完成排序。
+查询只涉及类型为 6 的商品，这段索引范围内的记录已经按价格升序排列。MySQL 可以利用该索引避免额外排序，最终是否选用它，还取决于优化器对扫描、回表等成本的估算。
 
-### 2.2 直接按索引第二列排序
+### 2.2 联合索引的前导列未固定
 
 ```sql
-SELECT * FROM product_new
+EXPLAIN SELECT *
+FROM product_new
+WHERE product_count = 6
 ORDER BY product_price;
 ```
 
-索引先按商品类型排序，再按价格排序。不同类型的商品放在一起时，价格无法保证全局有序，所以不能直接利用这个联合索引完成排序。
-
-### 2.3 对排序字段进行函数运算
+`product_count = 6` 限定了商品数量，符合条件的商品仍可能属于多个类型。
 
 ```sql
-SELECT * FROM product_new
+EXPLAIN SELECT *
+FROM product_new
+ORDER BY product_price;
+```
+
+第二条查询要对所有商品按价格排序。两条查询都没有把 `product_type` 固定为单个值，因此该联合索引只能保证各类型内部的价格有序，无法保证价格全局有序。
+
+### 2.3 排序方向与索引方向
+
+当两列都参与排序时，正向扫描该索引可以满足 `ORDER BY product_type ASC, product_price ASC`，反向扫描可以满足两列都按降序排列的要求。
+
+如果要求 `ORDER BY product_type ASC, product_price DESC`，正向或反向扫描该索引都无法满足要求。对于这类高频查询，可以考虑建立 `(product_type ASC, product_price DESC)` 联合索引。
+
+### 2.4 排序字段使用函数或表达式
+
+```sql
+EXPLAIN SELECT *
+FROM product_new
 WHERE product_type = 6
 ORDER BY ABS(product_price);
 ```
 
-索引按原始价格排序，取绝对值后顺序可能改变，因此不能直接利用这个联合索引按绝对值排序。如果把 `ABS(product_price)` 的别名也设为 `product_price`，那么 `ORDER BY product_price` 引用的就是这个表达式，排序要求相同。
+这里按价格的绝对值排序，原联合索引按价格原值排列，无法直接提供表达式所需的顺序。
 
-### 2.4 通过执行计划判断是否需要额外排序
+```sql
+EXPLAIN SELECT ABS(product_price) AS product_price
+FROM product_new
+WHERE product_type = 6
+ORDER BY product_price;
+```
 
-即使索引可以提供所需的顺序，优化器也会根据成本决定是否采用它。可以查看 `EXPLAIN` 的 `Extra` 列。如果出现 `Using filesort`，说明需要额外排序。此时 MySQL 仍然可能使用索引过滤数据。
+这里的 `ORDER BY product_price` 优先引用同名的查询列别名，实际仍按 `ABS(product_price)` 排序。
+
+```sql
+EXPLAIN SELECT ABS(product_price) AS a
+FROM product_new
+WHERE product_type = 6
+ORDER BY product_price;
+```
+
+别名改为 `a` 后，`ORDER BY product_price` 引用表中的原始字段。此时可以利用联合索引按原价排序，返回的仍是绝对值。
+
+## 3 如何降低 filesort 的开销
+
+### 3.1 减少参与排序的数据量
+
+先用符合业务条件的 `WHERE` 子句过滤记录。如果只需要价格最低的 10 件商品，可以加上 `LIMIT 10`。MySQL 有机会在排序时只保留当前最小的 10 条记录，但仍可能需要扫描全部符合条件的记录。
+
+### 3.2 减少单条排序记录占用的空间
+
+只查询业务需要的字段，避免使用 `SELECT *`。例如，商品列表只展示名称和价格时，可以省去商品详情等大字段，减少全字段排序时需要携带的数据。
+
+### 3.3 合理设置 sort_buffer_size
+
+`sort_buffer_size` 控制单次排序可用的排序缓冲区大小上限。
+
+```sql
+SHOW VARIABLES LIKE 'sort_buffer_size';
+```
+
+如果频繁发生磁盘归并，可以先在当前会话中适当调大该值，对比查询耗时和归并次数。多个会话同时排序时会分别占用内存，调整全局值前要评估并发下的内存消耗。
+
+## 4 如何通过 EXPLAIN 判断是否需要额外排序
+
+查看上述单表查询执行计划中的 `Extra` 列。
+
+1. 出现 `Using filesort`，表示需要额外排序。MySQL 仍可能使用索引过滤记录，排序也可能完全在内存中完成。
+2. 未出现 `Using filesort`，表示无须额外排序，可能直接利用了索引的有序性。
+
+![执行计划的 Extra 列同时显示 Using index 和 Using filesort](innodb-assets/13-07-09.png)
+
+截图中的 `Using index` 表示查询所需的列可以从索引中取得，`Using filesort` 表示仍需额外排序。索引能覆盖查询所需的列，并不保证记录的顺序也满足 `ORDER BY`。
+
+[MySQL 8.0 官方文档：ORDER BY 优化](https://dev.mysql.com/doc/refman/8.0/en/order-by-optimization.html) · [MySQL 8.0.18 排序源码](https://github.com/mysql/mysql-server/blob/mysql-8.0.18/sql/filesort.cc)
