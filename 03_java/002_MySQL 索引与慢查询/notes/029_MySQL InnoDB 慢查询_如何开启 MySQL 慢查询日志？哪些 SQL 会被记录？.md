@@ -1,4 +1,4 @@
-# 027_MySQL InnoDB 慢查询_如何开启 MySQL 慢查询日志？哪些 SQL 会被记录？
+# 029_MySQL InnoDB 慢查询_如何开启 MySQL 慢查询日志？哪些 SQL 会被记录？
 
 MySQL 8.0 默认关闭慢查询日志。我会先确认日志开关和输出位置，再根据业务要求设置记录条件。
 
@@ -35,6 +35,8 @@ SET SESSION min_examined_row_limit = 100;
 
 ## 3 未使用索引的查询和管理语句
 
-即使没有使用索引，满足上述条件的普通查询也会被记录。开启 `log_queries_not_using_indexes` 后，未使用索引查找数据行的查询即使耗时没有超过阈值，只要满足最小检查行数等条件，也可能被记录。
+默认情况下，无论普通查询是否使用索引，只要执行时间超过 `long_query_time`，且检查行数达到 `min_examined_row_limit`，就会被记录。
+
+开启 `log_queries_not_using_indexes` 后，未使用索引查找数据行的查询，即使执行时间没有超过 `long_query_time`，只要满足最小检查行数等条件，也可能被记录。
 
 默认情况下，慢查询日志不记录 `ALTER TABLE`、`CREATE INDEX` 等管理语句。开启 `log_slow_admin_statements` 后，符合记录条件的这类管理语句也会被记录。

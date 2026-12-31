@@ -1,4 +1,4 @@
-# 010_MySQL InnoDB 索引必问概念_索引下推
+# 006_MySQL InnoDB 索引必问概念_索引下推
 
 索引条件下推（Index Condition Pushdown，简称 ICP）是指 MySQL 服务器层把一部分过滤条件交给存储引擎判断。InnoDB 扫描二级索引时，先用索引记录判断这些条件，符合条件才回表。
 
@@ -42,4 +42,7 @@ WHERE age < 30
 
 MySQL 8.0 默认开启索引条件下推。对具体查询，我会在 SQL 前加上 `EXPLAIN FORMAT=TRADITIONAL`，检查 `Extra` 列中是否出现 `Using index condition`。
 
-参考来源：[10_MySQL InnoDB 索引必问概念](<../sources/10_MySQL InnoDB 索引必问概念.md>) · [MySQL 8.0 官方手册](https://dev.mysql.com/doc/refman/8.0/en/index-condition-pushdown-optimization.html)
+参考资料：
+
+- [10_MySQL InnoDB 索引必问概念](<../sources/10_MySQL InnoDB 索引必问概念.md>)
+- [MySQL 8.0 官方手册](https://dev.mysql.com/doc/refman/8.0/en/index-condition-pushdown-optimization.html)
