@@ -12,7 +12,7 @@ FROM product_new
 WHERE product_price < 55 AND product_count = 6;
 ```
 
-![执行计划中 rows 为 515，filtered 为 8.88](innodb-assets/12-06-01.png)
+![执行计划中 rows 为 515，filtered 为 8.88](../notes/innodb-assets/12-06-01.png)
 
 图中 `type` 为 `ref`，表示通过索引做等值查找。`rows` 为 515，`filtered` 为 8.88，表示预计扫描 515 行，其中约 8.88% 能通过过滤，约 91.12% 会被过滤掉。
 

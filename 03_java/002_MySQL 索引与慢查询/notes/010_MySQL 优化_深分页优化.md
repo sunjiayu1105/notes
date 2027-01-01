@@ -1,4 +1,4 @@
-# 023_MySQL 优化_深分页优化
+# 010_MySQL 优化_深分页优化
 
 MySQL 深分页性能差，主要是因为偏移量越大，需要跳过的记录越多。
 
@@ -113,3 +113,7 @@ ORDER BY p.create_time, p.id;
 如果业务允许，可以限制用户能够访问的最大页数，从业务层面避免深分页。
 
 例如，在商品搜索场景下，用户通常只关注前几页的搜索结果，因此可以限制最多查询前 100 页。
+
+来源文档：
+
+- [13_MySQL InnoDB count、limit、排序、分组优化 · Limit优化](<../sources/13_MySQL InnoDB count、limit、排序、分组优化.md#Limit优化>)

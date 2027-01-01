@@ -1,4 +1,4 @@
-# 029_MySQL InnoDB 慢查询_如何开启 MySQL 慢查询日志？哪些 SQL 会被记录？
+# 028_MySQL InnoDB 慢查询_如何开启 MySQL 慢查询日志？哪些 SQL 会被记录？
 
 来源文档：[14_MySQL InnoDB慢查查看以及优化.md](<../sources/14_MySQL InnoDB慢查查看以及优化.md>)
 
